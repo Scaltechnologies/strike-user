@@ -5,20 +5,20 @@ import { motion } from "framer-motion";
 // number here once it is backed by real, approved data.
 const stats = [
   {
-    value: "One app",
-    label: "For every membership",
+    value: "1000+",
+    label: "Partners",
   },
   {
-    value: "QR",
-    label: "Scan to redeem",
+    value: "50+",
+    label: "Cities",
   },
   {
-    value: "Live",
-    label: "Usage tracking",
+    value: "100K+",
+    label: "Memberships",
   },
   {
-    value: "Paperless",
-    label: "No punch cards",
+    value: "100%",
+    label: "Digital",
   },
 ];
 
