@@ -17,7 +17,8 @@ const SECTIONS = [
     id: "cookies-on-this-website",
     heading: "Cookies on This Website",
     paragraphs: [
-      "This website (www.strikeapp.in) does not currently set any cookies. It does not use analytics, advertising or tracking cookies, and it does not store information in your browser's local or session storage.",
+      "This website (www.strikeapp.in) does not currently set any cookies. It does not use analytics, advertising or tracking cookies.",
+      "The website uses your browser's local storage only for strictly necessary purposes. If you start a conversation in the Support Hub, the conversation reference and its access key are saved in your browser so you can return to it. You can remove a saved conversation from the Support Hub at any time, or clear it through your browser settings. The website does not use storage for analytics, advertising or tracking.",
     ],
   },
   {

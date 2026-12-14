@@ -1,34 +1,72 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Plus } from "lucide-react";
+import { CONTACT_EMAIL } from "../config/links";
 
 const BRAND = "#AC2D00";
 const INK = "#2D2D2D";
 
+const linkClass = "font-semibold text-[#AC2D00] underline underline-offset-2 hover:text-[#FF6B35]";
+
+// Answers describe only features that exist today. App-specific answers
+// (cards, history, renewal) should be re-checked whenever the app changes.
 const FAQS = [
   {
     q: "What is STRIKE?",
-    a: "STRIKE is a membership platform that brings your favorite gyms, salons, restaurants, and more into one place — so you can discover, join, and manage every membership from a single app.",
+    a: "STRIKE is a digital membership platform that connects you with participating local businesses — such as restaurants and meal providers, gyms, salons and study halls. You can discover, buy and use their digital memberships, prepaid plans and offers from one app.",
   },
   {
-    q: "How do memberships work?",
-    a: "Browse memberships from places you love, subscribe in a few taps, and get instant digital access — no paperwork, no waiting. Your usage and benefits update in real time.",
+    q: "How does the STRIKE app work?",
+    a: "Find a membership from a participating business, check its details (price, validity, benefits and any usage limits) and pay at checkout. Once payment is confirmed, the membership appears in your STRIKE account as a digital card. When you visit the business, they verify your card and confirm the redemption, and your remaining benefits update.",
   },
   {
-    q: "Can I manage multiple memberships?",
-    a: "Yes. Every membership you subscribe to lives in one wallet inside the STRIKE app, so you can view, renew, pause, or cancel any of them without switching apps.",
+    q: "How do I access my digital meal card?",
+    a: "Open the STRIKE app and sign in. Memberships you've bought, including meal plans, are shown as digital cards in your account. At the business, show your card's QR code so they can verify and confirm your redemption.",
   },
   {
-    q: "How do I use my membership?",
-    a: "Open the app, select the membership you want to use, and check in with your digital pass or QR code — no vouchers or printing required.",
+    q: "How can I view my transactions?",
+    a: (
+      <>
+        Your purchases and redemptions are recorded against your STRIKE account and can be checked in the app. If
+        money was debited but your membership wasn't issued, or a redemption looks wrong, open the{" "}
+        <Link to="/support" className={linkClass}>Support Hub</Link> and choose “Payments &amp; refunds”.
+      </>
+    ),
   },
   {
-    q: "Where can I find available memberships?",
-    a: "Explore the Discover tab in the app to browse memberships by category — fitness, salons, restaurants, retail, and more — all in one place.",
+    q: "How can I renew my membership?",
+    a: "Renewal depends on the membership and the business offering it — the conditions are shown in the app before you buy. When a membership expires or its benefits are used up, you can buy it again in the app if the business still offers it.",
   },
   {
-    q: "How can I get support?",
-    a: "Reach our Support Hub any time from the app or website. You'll get quick answers plus a direct line to our team for anything you can't resolve yourself.",
+    q: "How can businesses join STRIKE?",
+    a: (
+      <>
+        Businesses download the STRIKE business app from Google Play, sign up with their mobile number and are
+        activated after a review by the STRIKE team. See <Link to="/partner" className={linkClass}>Partner with STRIKE</Link>{" "}
+        for the steps.
+      </>
+    ),
+  },
+  {
+    q: "How can I contact customer support?",
+    a: (
+      <>
+        Start a conversation in the <Link to="/support" className={linkClass}>Support Hub</Link>. A member of the
+        STRIKE team replies there, and you can continue the conversation at any time. You can also email{" "}
+        <a href={`mailto:${CONTACT_EMAIL}`} className={`${linkClass} break-all`}>{CONTACT_EMAIL}</a>.
+      </>
+    ),
+  },
+  {
+    q: "How do I report an issue?",
+    a: (
+      <>
+        Open the <Link to="/support" className={linkClass}>Support Hub</Link> and pick the topic that fits — for
+        example a payment, a redemption, a business, or suspicious activity on your account. Include dates, the
+        business name and amounts. Never share your password, OTP or card details with anyone, including us.
+      </>
+    ),
   },
 ];
 
@@ -36,7 +74,9 @@ function FAQItem({ item, isOpen, onClick }) {
   return (
     <div className="border-b border-[#EFE6DC] last:border-b-0">
       <button
+        type="button"
         onClick={onClick}
+        aria-expanded={isOpen}
         className="group flex w-full items-center justify-between gap-6 py-7 text-left transition-colors hover:bg-[#FFF8F3]/60 px-1 -mx-1 rounded-lg"
       >
         <span
@@ -64,7 +104,7 @@ function FAQItem({ item, isOpen, onClick }) {
             transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             className="overflow-hidden"
           >
-            <p className="pb-7 pr-4 text-[15.5px] leading-[1.75] text-[#6B6459] sm:pr-12">
+            <p className="pb-7 pr-4 text-[15.5px] leading-[1.75] text-[#6B6459] break-words sm:pr-12">
               {item.a}
             </p>
           </motion.div>

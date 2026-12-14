@@ -5,12 +5,12 @@ import { motion, useInView, useMotionValue, useMotionTemplate, useSpring } from 
 import forBusiness from "../assets/for-business.jpg";
 import forMembers from "../assets/for-members.jpg";
 import LazyImage from "./LazyImage";
-import { GOOGLE_PLAY_URL, VENDOR_WEBSITE_URL } from "../config/links";
+import { USER_APP_PLAY_STORE_URL, BUSINESS_APP_PLAY_STORE_URL } from "../config/links";
 
 // ---------------------------------------------------------------------------
 // Content — members shown first since the public-facing site is member-led;
 // each side links out to its own destination (the member app vs. the
-// business/vendor platform).
+// STRIKE business app), both on Google Play.
 // ---------------------------------------------------------------------------
 const CARDS = [
   {
@@ -19,7 +19,7 @@ const CARDS = [
     title: "For Members",
     description:
       "Discover memberships, access benefits, and manage everything in one place.",
-    href: GOOGLE_PLAY_URL,
+    href: USER_APP_PLAY_STORE_URL,
   },
   {
     id: "business",
@@ -27,7 +27,7 @@ const CARDS = [
     title: "For Businesses",
     description:
       "Manage memberships, improve customer engagement, and simplify operations.",
-    href: VENDOR_WEBSITE_URL,
+    href: BUSINESS_APP_PLAY_STORE_URL,
   },
 ];
 

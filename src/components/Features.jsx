@@ -121,7 +121,8 @@ const CARD_PATH =
   "M 78 4 C 60 5, 47 12, 38 24 C 29 36, 25 51, 21 66 C 17 81, 12 97, 10 113 C 8 128, 10 141, 17 151 C 24 161, 36 166, 50 168 C 65 170, 81 169, 96 168 C 111 167, 126 165, 139 160 C 151 155, 158 146, 161 134 C 165 121, 162 107, 158 94 C 154 79, 150 64, 145 51 C 140 37, 133 24, 122 15 C 111 6, 96 3, 78 4 Z";
 
 // Default in-phone app preview shown when no feature card is hovered —
-// a small, clean Strike home-screen mock, not a blank rectangle.
+// an ILLUSTRATIVE home-screen sketch (no real or invented account data),
+// labelled as such. Swap for a real app screenshot when one is available.
 function DefaultPhonePreview() {
   return (
     <motion.div
@@ -144,6 +145,9 @@ function DefaultPhonePreview() {
 
       <p className="text-[9px] text-[#3A2A18]/60 font-medium mb-[7%]">
         Welcome back
+        <span className="ml-1.5 rounded-full bg-[#F3ECE3] px-1.5 py-px text-[7px] font-semibold uppercase tracking-wide text-[#3A2A18]/55">
+          Illustration
+        </span>
       </p>
 
       {/* Balance card */}
@@ -153,12 +157,11 @@ function DefaultPhonePreview() {
           background: "linear-gradient(135deg, #FF6B35 0%, #FF9457 100%)",
         }}
       >
-        <p className="text-[8px] text-white/80 font-medium mb-1">
-          Wallet Balance
+        <p className="text-[8px] text-white/80 font-medium mb-1.5">
+          Your memberships
         </p>
-        <p className="text-[15px] text-white font-bold leading-none">
-         ₹128.50
-        </p>
+        {/* Placeholder bar instead of a made-up balance. */}
+        <span aria-hidden="true" className="block h-2 w-3/5 rounded-full bg-white/55" />
       </div>
 
       {/* Minimal list rows */}

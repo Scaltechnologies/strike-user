@@ -292,7 +292,9 @@ function JourneyMobile() {
 
   const [markerPoints, setMarkerPoints] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
   const [activeId, setActiveId] = useState(null);
 
   const placeWalker = useCallback((pt) => {
@@ -321,7 +323,6 @@ function JourneyMobile() {
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
     const handler = (e) => setReducedMotion(e.matches);
     mq.addEventListener?.("change", handler);
     return () => mq.removeEventListener?.("change", handler);
@@ -355,8 +356,8 @@ function JourneyMobile() {
       const angle = (Math.atan2(p2.y - p.y, p2.x - p.x) * 180) / Math.PI;
       placeWalker({ x: p.x, y: p.y, angle });
       if (walkerRef.current) walkerRef.current.style.opacity = "1";
-      setActiveId(STEPS[0].id);
-      return;
+      const frame = requestAnimationFrame(() => setActiveId(STEPS[0].id));
+      return () => cancelAnimationFrame(frame);
     }
 
     const start = performance.now() - elapsedRef.current;
@@ -761,7 +762,6 @@ export default function Journey() {
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_QUERY);
-    setIsMobile(mq.matches);
     const handler = (e) => setIsMobile(e.matches);
     mq.addEventListener?.("change", handler);
     return () => mq.removeEventListener?.("change", handler);

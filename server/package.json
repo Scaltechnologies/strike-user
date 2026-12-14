@@ -1,0 +1,22 @@
+{
+  "name": "strike-website-api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Backend for the STRIKE website: contact enquiries, support tickets, careers and newsroom.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "dev": "node --watch --env-file-if-exists=.env src/index.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "hash-password": "node scripts/hash-password.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7"
+  }
+}
