@@ -51,6 +51,7 @@ For local development, set `NODE_ENV=development` and
 | server | `npm start` / `npm run dev` | Start the API (dev mode restarts on file changes) |
 | server | `npm test` | API integration tests (boot the real app against a temporary database) |
 | server | `npm run migrate` | Apply database migrations without starting the server |
+| server | `npm run backup -- <file>` | Consistent copy of the database, safe while the API runs |
 | server | `npm run hash-password` | Generate an admin password hash |
 
 ## Environment variables
@@ -136,41 +137,123 @@ start-up, or via `npm run migrate`, and are recorded in `schema_migrations`.
 | 1 | `initial_schema` | `contact_enquiries`, `support_tickets`, `support_messages`, `jobs`, `job_applications`, `articles` |
 
 **Back up `server/data/` regularly.** It holds the database and all uploaded files.
-To back up while running: `sqlite3 strike.db ".backup backup.db"`, or stop the API and copy the folder.
+To back up while running: `npm run backup -- backups/strike-$(date +%F).db` in `server/`.
+Every deploy also takes a backup before migrating (see below).
 
 ## Deployment
 
-Recommended: one VPS, with nginx serving the static site and proxying the API.
+One VPS (Ubuntu or Debian), with nginx serving the static site and proxying the
+API. Deploys are automatic: every push to `main` that passes CI is deployed by
+`.github/workflows/deploy.yml`.
 
-1. **Build the website:** `npm ci && npm run build`, then upload `dist/` to, e.g., `/var/www/strike`.
-2. **Run the API:**
+### Server layout
+
+```
+/srv/strike/
+├── releases/<commit-sha>/   one folder per deploy: dist/ (website) and server/ (API)
+├── current -> releases/…    the live release; nginx and systemd point here
+└── shared/
+    ├── .env                 API settings (linked into every release)
+    ├── data/                SQLite database and uploads (DATA_DIR)
+    └── backups/             automatic pre-migration backups (newest 20 kept)
+```
+
+Each deploy uploads a new release folder, installs the API's dependencies, backs
+up the database, runs migrations, then switches `current` to the new release in
+one step and restarts the API. If `/api/health` doesn't answer within 40 seconds,
+it switches back to the previous release by itself. The newest 5 releases are kept
+for rollbacks.
+
+### One-time server setup
+
+1. Install Node.js 24, nginx, rsync and curl.
+2. Create a deploy user and the folders:
    ```bash
-   cd server && npm ci --omit=dev
-   cp .env.example .env   # fill in production values
-   npm run migrate
+   sudo adduser --disabled-password --gecos "" deploy
+   sudo mkdir -p /srv/strike/releases /srv/strike/shared/data /srv/strike/shared/backups
+   sudo chown -R deploy: /srv/strike
    ```
-   Keep it running under a process manager, e.g. a systemd unit with `ExecStart=/usr/bin/node --env-file=.env src/index.js` and `WorkingDirectory=/srv/strike-user/server`, or `pm2 start "npm start" --name strike-api`.
-3. **nginx (sketch):**
+3. Create `/srv/strike/shared/.env` from `server/.env.example` (owned by `deploy`,
+   `chmod 600`). Set `NODE_ENV=production`, `DATA_DIR=/srv/strike/shared/data`,
+   `TRUST_PROXY=1`, `CORS_ORIGINS=https://www.strikeapp.in`,
+   `SITE_URL=https://www.strikeapp.in`, plus the admin, secret and SMTP values.
+   If the API already ran from an older setup, copy its `server/data/` contents into
+   `/srv/strike/shared/data/` first.
+4. Create the API service, `/etc/systemd/system/strike-api.service`:
+   ```ini
+   [Unit]
+   Description=STRIKE website API
+   After=network.target
+
+   [Service]
+   User=deploy
+   WorkingDirectory=/srv/strike/current/server
+   ExecStart=/usr/bin/node --env-file=.env src/index.js
+   Restart=on-failure
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   Then `sudo systemctl daemon-reload && sudo systemctl enable strike-api`. It
+   starts on the first deploy, once `current` exists.
+5. Let the deploy user restart only that service. Run `sudo visudo -f /etc/sudoers.d/strike-deploy`
+   and add:
+   ```
+   deploy ALL=(root) NOPASSWD: /usr/bin/systemctl restart strike-api
+   ```
+6. nginx, with HTTPS (e.g. certbot):
    ```nginx
    server {
      server_name www.strikeapp.in;
-     root /var/www/strike;
+     root /srv/strike/current/dist;
      location /api/     { proxy_pass http://127.0.0.1:8787; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; client_max_body_size 6m; }
      location /uploads/ { proxy_pass http://127.0.0.1:8787; }
      location /         { try_files $uri /index.html; }   # SPA routes
    }
    ```
-   With this setup, `VITE_API_BASE_URL` stays empty. Set `TRUST_PROXY=1` and `CORS_ORIGINS=https://www.strikeapp.in`.
-4. **Verify:** `curl https://www.strikeapp.in/api/health` should report `"database":"ok"`, plus `"email":"configured"` and `"admin":"configured"`.
+   With this setup, `VITE_API_BASE_URL` stays empty.
+
+### GitHub setup
+
+1. Make a key pair for deploys, on your own computer:
+   `ssh-keygen -t ed25519 -N "" -C strike-deploy -f strike-deploy`.
+   Add `strike-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the server.
+2. In the repository, open **Settings → Environments**, create **`production`**,
+   and limit **Deployment branches** to `main`. Optionally add **Required
+   reviewers** so each deploy waits for approval.
+3. Add these to the `production` environment:
+
+   | Kind | Name | Value |
+   |---|---|---|
+   | Secret | `DEPLOY_SSH_KEY` | Contents of the private key file `strike-deploy` |
+   | Secret | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan -t ed25519 <server>`. Check the fingerprint against the server's own (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`) |
+   | Variable | `DEPLOY_HOST` | Server hostname or IP |
+   | Variable | `DEPLOY_USER` | `deploy` |
+   | Variable | `SITE_URL` | `https://www.strikeapp.in` |
+   | Variable (optional) | `DEPLOY_PORT`, `APP_DIR`, `API_SERVICE`, `API_PORT` | Defaults: `22`, `/srv/strike`, `strike-api`, `8787` |
+   | Variable (optional) | `VITE_API_BASE_URL` | Only if the API is on a different origin |
+
+4. Delete the local key files once they're stored in GitHub and on the server.
+
+### Deploying and rolling back
+
+- **Deploy:** merge or push to `main`. CI runs, and if it passes, Deploy runs.
+  Progress and the live URL show under **Actions → Deploy**.
+- **Redeploy:** **Actions → Deploy → Run workflow** on `main`, with the field empty.
+- **Roll back:** **Actions → Deploy → Run workflow**, and paste the full commit SHA
+  of an earlier deploy (one of the last 5). It switches back without rebuilding.
+  Migrations are not undone. They're append-only, so older code keeps working,
+  and the backup taken before each migration is in `/srv/strike/shared/backups/`.
 
 Static-only hosts such as Netlify or Vercel can serve `dist/`, but the API
 needs a Node host with a persistent disk for SQLite and uploads. Point
 `VITE_API_BASE_URL` at that host.
 
-## CI
+## CI/CD
 
 `.github/workflows/ci.yml` runs on pushes and pull requests:
 - lint, the legal check, the production build and `npm audit` for the website;
 - tests and `npm audit` for the API.
 
-It doesn't deploy.
+`.github/workflows/deploy.yml` deploys `main` to production after CI passes on it
+(see "Deployment"). Pull requests are never deployed.
