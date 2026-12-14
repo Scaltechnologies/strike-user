@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useId, useState } from "react";
-import { motion, useInView, useMotionValue, useMotionTemplate, useSpring } from "framer-motion";
+import { motion, useInView, useMotionValue, useMotionTemplate, useSpring, useReducedMotion } from "framer-motion";
+import { ArrowUpRight } from "lucide-react";
 import forBusiness from "../assets/for-business.jpg";
 import forMembers from "../assets/for-members.jpg";
 import LazyImage from "./LazyImage";
@@ -20,6 +21,7 @@ const CARDS = [
     description:
       "Discover memberships, access benefits, and manage everything in one place.",
     href: USER_APP_PLAY_STORE_URL,
+    linkLabel: "For Members: get the STRIKE app on Google Play (opens in a new tab)",
   },
   {
     id: "business",
@@ -28,6 +30,7 @@ const CARDS = [
     description:
       "Manage memberships, improve customer engagement, and simplify operations.",
     href: BUSINESS_APP_PLAY_STORE_URL,
+    linkLabel: "For Businesses: get the STRIKE business app on Google Play (opens in a new tab)",
   },
 ];
 
@@ -35,6 +38,7 @@ function BusinessCard({ card, index }) {
   const ref = useRef(null);
   const inView = useInView(ref, { once: true, amount: 0.35 });
   const [hovered, setHovered] = useState(false);
+  const reduceMotion = useReducedMotion();
 
   const rotateX = useMotionValue(0);
   const rotateY = useMotionValue(0);
@@ -65,6 +69,8 @@ function BusinessCard({ card, index }) {
       href={card.href}
       target="_blank"
       rel="noopener noreferrer"
+      aria-label={card.linkLabel}
+      whileTap={{ scale: 0.98 }}
       initial={{ opacity: 0, y: 28 }}
       animate={inView ? { opacity: 1, y: 0 } : {}}
       transition={{ duration: 0.6, delay: index * 0.12, ease: [0.45, 0, 0.2, 1] }}
@@ -126,16 +132,54 @@ function BusinessCard({ card, index }) {
           }}
         />
 
+        {/* Wordless "this opens somewhere" cue: an arrow badge, always visible
+            (touch screens have no hover), with a soft pulse to catch the eye.
+            On hover it fills orange and the arrow nudges outward. */}
+        <div aria-hidden="true" className="absolute right-4 top-4 z-10 sm:right-5 sm:top-5">
+          {!reduceMotion && !hovered && (
+            <motion.span
+              className="absolute inset-0 rounded-full"
+              style={{ border: "1.5px solid rgba(255,107,53,0.55)" }}
+              initial={{ scale: 1, opacity: 0.7 }}
+              animate={{ scale: 1.7, opacity: 0 }}
+              transition={{ duration: 1.8, repeat: Infinity, repeatDelay: 1.4, ease: "easeOut", delay: index * 0.6 }}
+            />
+          )}
+          <motion.span
+            className="relative flex h-10 w-10 items-center justify-center rounded-full sm:h-11 sm:w-11"
+            animate={{
+              backgroundColor: hovered ? "#FF6B35" : "#FFF3E9",
+              color: hovered ? "#FFFFFF" : "#E8501B",
+              scale: hovered ? 1.08 : 1,
+            }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+          >
+            <motion.span
+              className="flex"
+              animate={hovered ? { x: 2, y: -2 } : { x: 0, y: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 18 }}
+            >
+              <ArrowUpRight size={20} strokeWidth={2.4} />
+            </motion.span>
+          </motion.span>
+        </div>
+
         <div
           className="flex flex-col items-center px-6 py-9 text-center sm:px-8 sm:py-12"
           style={{ position: "relative" }}
         >
-          <LazyImage
-            src={card.image}
-            alt={card.title}
-            className="mb-7 h-36 w-full max-w-[13rem] rounded-[1rem] sm:h-40"
-            imgClassName="rounded-[1rem]"
-          />
+          <motion.div
+            className="mb-7 w-full max-w-[13rem]"
+            animate={{ scale: hovered ? 1.04 : 1 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+          >
+            <LazyImage
+              src={card.image}
+              alt=""
+              className="h-36 w-full rounded-[1rem] sm:h-40"
+              imgClassName="rounded-[1rem]"
+            />
+          </motion.div>
           <h3
             className="text-2xl sm:text-3xl"
             style={{ marginBottom: "0.9rem", fontWeight: 600, letterSpacing: "-0.01em", color: "#171717" }}
