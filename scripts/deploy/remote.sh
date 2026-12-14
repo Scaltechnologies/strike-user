@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs on the server, called over SSH by .github/workflows/deploy.yml.
 #
-#   remote.sh activate <sha>   install, back up, migrate, switch, health-check
+#   remote.sh activate <sha>   switch to a new release and check it (with DEPLOY_API=true,
+#                              also install, back up and migrate the API first)
 #   remote.sh rollback <sha>   switch back to an earlier release that is still on disk
 #
 # Layout (see README "Deployment"):
@@ -17,6 +18,8 @@ SERVICE="${SERVICE:-strike-api}"
 API_PORT="${API_PORT:-8787}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-20}"
+# "true" also deploys and restarts the API; otherwise only the website (dist/) goes live.
+DEPLOY_API="${DEPLOY_API:-false}"
 
 # Node install to use instead of the system one, e.g. /opt/node-24.
 if [[ -n "${NODE_DIR:-}" ]]; then
@@ -36,6 +39,10 @@ current="$APP_DIR/current"
 log() { echo "[deploy] $*"; }
 
 healthy() {
+  if [[ "$DEPLOY_API" != "true" ]]; then
+    [[ -f "$current/dist/index.html" ]]
+    return
+  fi
   for _ in $(seq 1 20); do
     if curl -fsS "http://127.0.0.1:$API_PORT/api/health" >/dev/null; then
       return 0
@@ -49,7 +56,9 @@ healthy() {
 switch_to() {
   ln -sfn "$1" "$APP_DIR/current.tmp"
   mv -Tf "$APP_DIR/current.tmp" "$current"
-  sudo -n systemctl restart "$SERVICE"
+  if [[ "$DEPLOY_API" == "true" ]]; then
+    sudo -n systemctl restart "$SERVICE"
+  fi
 }
 
 if [[ ! -d "$release" ]]; then
@@ -60,18 +69,22 @@ previous="$(readlink -f "$current" 2>/dev/null || true)"
 
 case "$action" in
   activate)
-    test -f "$APP_DIR/shared/.env" || { echo "missing $APP_DIR/shared/.env" >&2; exit 1; }
-    ln -sfn "$APP_DIR/shared/.env" "$release/server/.env"
+    test -f "$release/dist/index.html" || { echo "release has no dist/index.html" >&2; exit 1; }
 
-    log "installing API dependencies"
-    (cd "$release/server" && npm ci --omit=dev --no-audit --no-fund)
+    if [[ "$DEPLOY_API" == "true" ]]; then
+      test -f "$APP_DIR/shared/.env" || { echo "missing $APP_DIR/shared/.env" >&2; exit 1; }
+      ln -sfn "$APP_DIR/shared/.env" "$release/server/.env"
 
-    log "backing up the database"
-    (cd "$release/server" && npm run --silent backup -- \
-      "$APP_DIR/shared/backups/pre-${sha:0:12}-$(date -u +%Y%m%dT%H%M%SZ).db")
+      log "installing API dependencies"
+      (cd "$release/server" && npm ci --omit=dev --no-audit --no-fund)
 
-    log "applying migrations"
-    (cd "$release/server" && npm run --silent migrate)
+      log "backing up the database"
+      (cd "$release/server" && npm run --silent backup -- \
+        "$APP_DIR/shared/backups/pre-${sha:0:12}-$(date -u +%Y%m%dT%H%M%SZ).db")
+
+      log "applying migrations"
+      (cd "$release/server" && npm run --silent migrate)
+    fi
 
     log "switching to $sha"
     switch_to "$release"
