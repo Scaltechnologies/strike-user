@@ -1,0 +1,148 @@
+name: Deploy
+
+# Deploys main to the production server after CI passes on it.
+# Can also be run by hand (Actions → Deploy → Run workflow) to redeploy main,
+# or to roll back to an earlier release that is still on the server.
+# Server setup and the secrets/variables it needs: README "Deployment".
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: "Full commit SHA of an earlier release to switch back to. Leave empty to deploy the latest main."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+# One deploy at a time; never cancel one halfway through.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to production
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.SITE_URL }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ROLLBACK_TO: ${{ inputs.rollback_to }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+      APP_DIR: ${{ vars.APP_DIR || '/srv/strike' }}
+      SERVICE: ${{ vars.API_SERVICE || 'strike-api' }}
+      API_PORT: ${{ vars.API_PORT || '8787' }}
+      SITE_URL: ${{ vars.SITE_URL }}
+    steps:
+      - name: Check configuration
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          missing=()
+          for name in DEPLOY_HOST DEPLOY_USER SITE_URL DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS; do
+            [ -n "${!name}" ] || missing+=("$name")
+          done
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing in the 'production' environment: ${missing[*]}. See README 'Deployment'."
+            exit 1
+          fi
+          if [ -n "$ROLLBACK_TO" ] && ! [[ "$ROLLBACK_TO" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::rollback_to must be a full 40-character commit SHA."
+            exit 1
+          fi
+
+      - name: Set up SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host production
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
+
+      # ── Normal deploy ─────────────────────────────────────────────────────────
+
+      - uses: actions/checkout@v4
+        if: env.ROLLBACK_TO == ''
+        with:
+          ref: ${{ env.SHA }}
+
+      - uses: actions/setup-node@v4
+        if: env.ROLLBACK_TO == ''
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Build website
+        if: env.ROLLBACK_TO == ''
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Upload release
+        if: env.ROLLBACK_TO == ''
+        run: |
+          release="$APP_DIR/releases/$SHA"
+          ssh production "mkdir -p '$release' '$APP_DIR/shared/backups'"
+          rsync -az --delete dist/ "production:$release/dist/"
+          rsync -az --delete \
+            --exclude node_modules --exclude data --exclude .env --exclude test \
+            server/ "production:$release/server/"
+          rsync -az scripts/deploy/remote.sh "production:$release/remote.sh"
+
+      - name: Activate release
+        if: env.ROLLBACK_TO == ''
+        run: |
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' \
+            bash '$APP_DIR/releases/$SHA/remote.sh' activate '$SHA'"
+
+      # ── Rollback ──────────────────────────────────────────────────────────────
+
+      - name: Roll back
+        if: env.ROLLBACK_TO != ''
+        run: |
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' \
+            bash '$APP_DIR/releases/$ROLLBACK_TO/remote.sh' rollback '$ROLLBACK_TO'"
+
+      # ── Verify from outside ───────────────────────────────────────────────────
+
+      - name: Check the live site
+        run: |
+          base="${SITE_URL%/}"
+          for _ in $(seq 1 10); do
+            if curl -fsS "$base/api/health" && curl -fsS -o /dev/null "$base/"; then
+              echo
+              echo "Live: $base"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::$base did not respond correctly after deploying."
+          exit 1

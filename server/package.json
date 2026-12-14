@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --watch --env-file-if-exists=.env src/index.js",
     "migrate": "node --env-file-if-exists=.env scripts/migrate.js",
+    "backup": "node --env-file-if-exists=.env scripts/backup.js",
     "hash-password": "node scripts/hash-password.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\""
   },
