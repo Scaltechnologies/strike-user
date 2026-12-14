@@ -47,6 +47,8 @@ jobs:
       SERVICE: ${{ vars.API_SERVICE || 'strike-api' }}
       API_PORT: ${{ vars.API_PORT || '8787' }}
       NODE_DIR: ${{ vars.NODE_DIR }}
+      # Set the DEPLOY_API variable to "true" to also deploy the API (server/).
+      DEPLOY_API: ${{ vars.DEPLOY_API == 'true' }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - name: Check configuration
@@ -113,15 +115,17 @@ jobs:
           release="$APP_DIR/releases/$SHA"
           ssh production "mkdir -p '$release' '$APP_DIR/shared/backups'"
           rsync -az --delete dist/ "production:$release/dist/"
-          rsync -az --delete \
-            --exclude node_modules --exclude data --exclude .env --exclude test \
-            server/ "production:$release/server/"
+          if [ "$DEPLOY_API" = "true" ]; then
+            rsync -az --delete \
+              --exclude node_modules --exclude data --exclude .env --exclude test \
+              server/ "production:$release/server/"
+          fi
           rsync -az scripts/deploy/remote.sh "production:$release/remote.sh"
 
       - name: Activate release
         if: env.ROLLBACK_TO == ''
         run: |
-          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' \
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' DEPLOY_API='$DEPLOY_API' \
             bash '$APP_DIR/releases/$SHA/remote.sh' activate '$SHA'"
 
       # ── Rollback ──────────────────────────────────────────────────────────────
@@ -129,7 +133,7 @@ jobs:
       - name: Roll back
         if: env.ROLLBACK_TO != ''
         run: |
-          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' \
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' DEPLOY_API='$DEPLOY_API' \
             bash '$APP_DIR/releases/$ROLLBACK_TO/remote.sh' rollback '$ROLLBACK_TO'"
 
       # ── Verify from outside ───────────────────────────────────────────────────
@@ -138,7 +142,7 @@ jobs:
         run: |
           base="${SITE_URL%/}"
           for _ in $(seq 1 10); do
-            if curl -fsS "$base/api/health" && curl -fsS -o /dev/null "$base/"; then
+            if { [ "$DEPLOY_API" != "true" ] || curl -fsS "$base/api/health"; } && curl -fsS -o /dev/null "$base/"; then
               echo
               echo "Live: $base"
               exit 0

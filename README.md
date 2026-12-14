@@ -232,6 +232,7 @@ for rollbacks.
    | Variable | `SITE_URL` | `https://www.strikeapp.in` |
    | Variable (optional) | `DEPLOY_PORT`, `APP_DIR`, `API_SERVICE`, `API_PORT` | Defaults: `22`, `/srv/strike`, `strike-api`, `8787` |
    | Variable (optional) | `NODE_DIR` | A separate Node 24 install (e.g. `/opt/node-24`) when the server's system Node is older. Use the same Node in the systemd `ExecStart` |
+   | Variable (optional) | `DEPLOY_API` | `true` to also deploy and restart the API. Unset, only the website (`dist/`) is deployed, and the API steps above (`.env`, systemd, sudoers, nginx `/api`) aren't needed |
    | Variable (optional) | `VITE_API_BASE_URL` | Only if the API is on a different origin |
 
 4. Delete the local key files once they're stored in GitHub and on the server.
