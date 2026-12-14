@@ -1,5 +1,8 @@
 import { motion } from "framer-motion";
 
+// Product facts, not metrics. Partner/city/membership counts were removed
+// because they could not be verified against company records. Only add a
+// number here once it is backed by real, approved data.
 const stats = [
   {
     value: "1000+",

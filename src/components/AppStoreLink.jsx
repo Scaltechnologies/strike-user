@@ -18,9 +18,13 @@ import {
   Wifi,
   BatteryFull,
 } from "lucide-react";
-import { GOOGLE_PLAY_URL } from "../config/links";
+import { USER_APP_PLAY_STORE_URL, APP_STORE_URL, EXTERNAL_LINK_PROPS } from "../config/links";
 import StrikeLogo from "./StrikeLogo";
 
+// ILLUSTRATIVE MOCKUP — not a screenshot and not real account data. It shows
+// the general layout of the member app without names, balances, dates or
+// transactions. Replace <AppScreenPreview /> with a real screenshot
+// (e.g. <img src={screenshot} />) when one is available.
 const quickActions = [
   { icon: CreditCard, label: "My Card" },
   { icon: Receipt, label: "Transactions" },
@@ -73,8 +77,8 @@ function AppScreenPreview() {
 
         {/* Greeting */}
         <div className="mb-[6%] shrink-0">
-          <p className="text-[8px] font-bold text-[#1A1006]">Hi Ramesh 👋</p>
-          <p className="text-[6.5px] text-[#1A1006]/50">Welcome back!</p>
+          <p className="text-[8px] font-bold text-[#1A1006]">Hi there 👋</p>
+          <p className="text-[6.5px] text-[#1A1006]/50">Your memberships</p>
         </div>
 
         {/* Monthly card */}
@@ -88,13 +92,13 @@ function AppScreenPreview() {
               Active
             </span>
           </div>
-          <p className="text-[9px] font-bold leading-tight text-white">Student Meal Plan</p>
+          <p className="text-[9px] font-bold leading-tight text-white">Meal plan</p>
           <div className="mt-[8%] flex items-end justify-between">
-            <div>
-              <p className="text-[5px] text-white/70">Valid Till</p>
-              <p className="text-[6px] font-semibold text-white">31 May 2025</p>
-              <p className="mt-[6%] text-[5px] text-white/70">Days Left</p>
-              <p className="text-[8px] font-bold text-white">18</p>
+            <div className="flex w-[55%] flex-col gap-[10%]" aria-hidden="true">
+              <p className="text-[5px] text-white/70">Valid till</p>
+              <span className="block h-[5px] w-[80%] rounded-full bg-white/50" />
+              <p className="mt-[6%] text-[5px] text-white/70">Days left</p>
+              <span className="block h-[5px] w-[40%] rounded-full bg-white/50" />
             </div>
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white">
               <QrCode className="h-6 w-6 text-[#1A1006]" strokeWidth={1.5} />
@@ -105,8 +109,8 @@ function AppScreenPreview() {
         {/* Balance row */}
         <div className="mb-[6%] flex shrink-0 items-center justify-between rounded-xl bg-white px-[6%] py-[4.5%] shadow-[0_2px_6px_rgba(0,0,0,0.06)]">
           <div>
-            <p className="text-[5.5px] text-[#1A1006]/50">Current Balance</p>
-            <p className="text-[7.5px] font-bold text-[#1A1006]">12 Meals Left</p>
+            <p className="text-[5.5px] text-[#1A1006]/50">Meals remaining</p>
+            <span className="mt-[4px] block h-[5px] w-10 rounded-full bg-[#1A1006]/15" aria-hidden="true" />
           </div>
           <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FFF1E9]">
             <Utensils className="h-3 w-3 text-[#FF6B35]" strokeWidth={2.2} />
@@ -219,20 +223,33 @@ export default function AppStoreLink() {
           </h2>
           <p className="max-w-sm text-[15px] leading-relaxed text-white/60">
             Download the STRIKE app to discover, subscribe, and manage your
-            memberships anywhere. Available on Android &amp; iOS.
+            memberships anywhere. Available now on Google Play for Android.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-2">
+            {APP_STORE_URL ? (
+              <a
+                href={APP_STORE_URL}
+                {...EXTERNAL_LINK_PROPS}
+                className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#171310] transition-transform hover:scale-[1.03]"
+              >
+                <Apple size={18} strokeWidth={2} />
+                App Store
+              </a>
+            ) : (
+              <span
+                className="flex cursor-default items-center gap-2 rounded-xl border border-white/20 px-5 py-3 text-sm font-semibold text-white/70"
+                aria-label="App Store version coming soon"
+              >
+                <Apple size={18} strokeWidth={2} />
+                App Store
+                <span className="rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white/80">
+                  Coming soon
+                </span>
+              </span>
+            )}
             <a
-              href="#"
-              className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#171310] transition-transform hover:scale-[1.03]"
-            >
-              <Apple size={18} strokeWidth={2} />
-              App Store
-            </a>
-            <a
-              href={GOOGLE_PLAY_URL}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={USER_APP_PLAY_STORE_URL}
+              {...EXTERNAL_LINK_PROPS}
               className="flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#171310] transition-transform hover:scale-[1.03]"
             >
               <PlayCircle size={18} strokeWidth={2} />
@@ -257,11 +274,14 @@ export default function AppStoreLink() {
           >
             <div className="relative h-full w-full bg-[#1a1a1a] p-[3%] shadow-[0_50px_90px_rgba(0,0,0,0.6)]">
               <div className="absolute left-1/2 top-[4%] z-20 h-[2.5%] w-[32%] -translate-x-1/2 rounded-full bg-black" />
-              <div className="h-full w-full overflow-hidden bg-[#FAF7F3]">
+              <div className="h-full w-full overflow-hidden bg-[#FAF7F3]" role="img" aria-label="Illustration of the STRIKE member app home screen">
                 <AppScreenPreview />
               </div>
             </div>
           </div>
+          <p className="absolute bottom-4 left-0 right-0 text-center text-[11px] text-white/45">
+            Illustrative preview — not a real account.
+          </p>
         </div>
       </motion.div>
     </section>

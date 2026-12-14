@@ -17,6 +17,7 @@ const LINK_COLUMNS = [
       { label: "Careers", to: "/careers" },
       { label: "Newsroom", to: "/newsroom" },
       { label: "Contact", to: "/contact" },
+      { label: "Partner with STRIKE", to: "/partner" },
     ],
   },
   {
