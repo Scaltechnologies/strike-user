@@ -46,6 +46,7 @@ jobs:
       APP_DIR: ${{ vars.APP_DIR || '/srv/strike' }}
       SERVICE: ${{ vars.API_SERVICE || 'strike-api' }}
       API_PORT: ${{ vars.API_PORT || '8787' }}
+      NODE_DIR: ${{ vars.NODE_DIR }}
       SITE_URL: ${{ vars.SITE_URL }}
     steps:
       - name: Check configuration
@@ -120,7 +121,7 @@ jobs:
       - name: Activate release
         if: env.ROLLBACK_TO == ''
         run: |
-          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' \
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' \
             bash '$APP_DIR/releases/$SHA/remote.sh' activate '$SHA'"
 
       # ── Rollback ──────────────────────────────────────────────────────────────
@@ -128,7 +129,7 @@ jobs:
       - name: Roll back
         if: env.ROLLBACK_TO != ''
         run: |
-          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' \
+          ssh production "APP_DIR='$APP_DIR' SERVICE='$SERVICE' API_PORT='$API_PORT' NODE_DIR='$NODE_DIR' \
             bash '$APP_DIR/releases/$ROLLBACK_TO/remote.sh' rollback '$ROLLBACK_TO'"
 
       # ── Verify from outside ───────────────────────────────────────────────────

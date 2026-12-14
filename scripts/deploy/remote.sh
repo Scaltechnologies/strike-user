@@ -18,6 +18,11 @@ API_PORT="${API_PORT:-8787}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
 KEEP_BACKUPS="${KEEP_BACKUPS:-20}"
 
+# Node install to use instead of the system one, e.g. /opt/node-24.
+if [[ -n "${NODE_DIR:-}" ]]; then
+  export PATH="$NODE_DIR/bin:$PATH"
+fi
+
 action="${1:-}"
 sha="${2:-}"
 if [[ -z "$action" || ! "$sha" =~ ^[0-9a-f]{7,40}$ ]]; then
