@@ -177,7 +177,8 @@ for (const route of ["/privacy", "/terms", "/delete-account", "/cookies"]) {
 
 const cookiePage = read("src/pages/CookiePolicy.jsx");
 check(!/Analytics cookies —|Preference cookies —/.test(cookiePage), "Cookie Policy claims cookie types the website does not set");
-check(/<title>STRIKE<\/title>/.test(read("index.html")), "index.html <title> is not the STRIKE brand name");
+// The title carries search keywords after the brand (src/config/seo.js), but must lead with it.
+check(/<title>STRIKE(<\/title>|: )/.test(read("index.html")), "index.html <title> does not start with the STRIKE brand name");
 
 warnings.forEach((w) => console.warn(`WARN  ${w}`));
 if (failures.length) {
