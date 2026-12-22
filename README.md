@@ -140,6 +140,20 @@ start-up, or via `npm run migrate`, and are recorded in `schema_migrations`.
 To back up while running: `npm run backup -- backups/strike-$(date +%F).db` in `server/`.
 Every deploy also takes a backup before migrating (see below).
 
+## SEO
+
+Page titles, descriptions, share tags and the structured data (company, website,
+app) all live in `src/config/seo.js`. To change what Google shows for a page, edit
+it there.
+
+`npm run build` runs `scripts/seo-build.mjs` after Vite. Because this is a
+single-page app, every URL would otherwise get the same `index.html`, so the
+script writes a copy per page (`dist/explore/index.html` and so on) with that
+page's tags filled in, adds the JSON-LD structured data, and writes
+`dist/sitemap.xml`. In the browser, `src/components/RouteMeta.jsx` keeps the same
+tags in step during in-app navigation. A new public page needs an entry in
+`PAGES` to get its own title and a place in the sitemap.
+
 ## Deployment
 
 One VPS (Ubuntu or Debian), with nginx serving the static site and proxying the

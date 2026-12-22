@@ -14,6 +14,7 @@ import CookiePolicy from "./pages/CookiePolicy";
 import Compliance from "./pages/Compliance";
 import DeleteAccount from "./pages/DeleteAccount";
 import NotFound from "./pages/NotFound";
+import RouteMeta from "./components/RouteMeta";
 
 // The admin panel is only for STRIKE staff — load it on demand so it adds
 // nothing to the public site's bundle.
@@ -56,6 +57,7 @@ function App() {
         />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      <RouteMeta />
     </>
   );
 }
