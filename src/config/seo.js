@@ -9,6 +9,9 @@ import { CONTACT_EMAIL, CONTACT_PHONE, USER_APP_PLAY_STORE_URL } from "./links.j
 
 export const SITE_URL = "https://www.strikeapp.in";
 export const SITE_NAME = "STRIKE";
+// Other names people search for. Google uses these to recognise the brand and
+// to pick the site name it shows in results.
+export const SITE_ALTERNATE_NAMES = ["Strike App", "StrikeApp", "STRIKE Memberships"];
 export const SHARE_IMAGE = {
   url: `${SITE_URL}/assets/strike-logo.png`,
   width: 1254,
@@ -103,6 +106,7 @@ export const STRUCTURED_DATA = {
       "@type": "Organization",
       "@id": `${SITE_URL}/#organization`,
       name: SITE_NAME,
+      alternateName: SITE_ALTERNATE_NAMES,
       legalName: "Strike Technologies Private Limited",
       url: `${SITE_URL}/`,
       logo: SHARE_IMAGE.url,
@@ -134,6 +138,7 @@ export const STRUCTURED_DATA = {
       "@id": `${SITE_URL}/#website`,
       url: `${SITE_URL}/`,
       name: SITE_NAME,
+      alternateName: SITE_ALTERNATE_NAMES,
       inLanguage: "en-IN",
       publisher: { "@id": `${SITE_URL}/#organization` },
     },
